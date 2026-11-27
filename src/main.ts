@@ -19,6 +19,7 @@ import {
   TOOLBAR_ORDER,
 } from './model/constants';
 import { createMasterSession } from './session/masterSession';
+import { sessionModalProps } from './session/modalProps';
 import { createPlayerSession } from './session/playerSession';
 import MasterPanel from './ui/MasterPanel.vue';
 import PlayerQuestionnaire from './ui/PlayerQuestionnaire.vue';
@@ -32,12 +33,12 @@ VTTModules.register(MODULE_ID, (api: VttgModuleApi) => {
     ? {
         title: MASTER_MODAL_TITLE,
         component: markRaw(MasterPanel),
-        props: { session: createMasterSession(api) },
+        props: sessionModalProps(createMasterSession(api)),
       }
     : {
         title: PLAYER_MODAL_TITLE,
         component: markRaw(PlayerQuestionnaire),
-        props: { session: createPlayerSession(api) },
+        props: sessionModalProps(createPlayerSession(api)),
       };
 
   /** ID открытого окна — чтобы не плодить копии по второму клику */

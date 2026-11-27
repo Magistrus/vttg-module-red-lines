@@ -252,3 +252,22 @@ describe('анкета от игрока до мастера', () => {
     expect(masterApi.notifications.warning).toHaveBeenCalled();
   });
 });
+
+describe('сессия в окне хоста', () => {
+  it('реактивный массив окон хоста не разворачивает ref сессии', async () => {
+    const { reactive, isRef } = await import('vue');
+    const { sessionModalProps } = await import('./modalProps');
+
+    vi.stubGlobal('localStorage', new MemoryStorage());
+
+    const world = new FakeWorld();
+    const session = createPlayerSession(world.connect('anya', { isGM: false }));
+
+    // Так хост хранит открытые окна модулей.
+    const hostModals = reactive([{ props: sessionModalProps(session) }]);
+    const received = hostModals[0]!.props.session;
+
+    expect(isRef(received.draft)).toBe(true);
+    expect(isRef(received.fingerprint)).toBe(true);
+  });
+});
