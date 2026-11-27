@@ -271,3 +271,50 @@ describe('сессия в окне хоста', () => {
     expect(isRef(received.fingerprint)).toBe(true);
   });
 });
+
+describe('анкета без мастера в сети', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', new MemoryStorage());
+  });
+
+  it('анкета ждёт мастера и уходит, когда он входит', async () => {
+    const world = new FakeWorld();
+    const anya = createPlayerSession(world.connect('anya', { isGM: false }));
+
+    anya.draft.value = { ...anya.draft.value, answers: { pvp: 'no' } };
+    anya.submit();
+
+    expect(anya.isQueued.value).toBe(true);
+
+    const master = createMasterSession(world.connect('gm', { isGM: true }));
+
+    await settle();
+    await settle();
+
+    expect(anya.isQueued.value).toBe(false);
+    expect(Object.values(master.responses.value)[0]?.answers).toEqual({ pvp: 'no' });
+  });
+
+  it('в режиме с подписью анкета из очереди ждёт согласия игрока', async () => {
+    const world = new FakeWorld();
+
+    world.settings.set('config', { anonymous: false, disabledTopicIds: [], customTopics: [] });
+
+    const anya = createPlayerSession(world.connect('anya', { isGM: false }));
+
+    anya.submit();
+
+    const master = createMasterSession(world.connect('gm', { isGM: true }));
+
+    await settle();
+    await settle();
+
+    expect(anya.needsConsent.value).toBe(true);
+    expect(master.responses.value).toEqual({});
+
+    anya.submit();
+    await settle();
+
+    expect(Object.values(master.responses.value)[0]?.signature).toBe('Герой anya');
+  });
+});

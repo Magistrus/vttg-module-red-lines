@@ -1,6 +1,6 @@
 {
   "name": "vttg-module-red-lines",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Красные линии: анонимная или подписанная анкета границ для игроков Virtual TTG, ответы видит только мастер",
   "type": "module",
   "private": true,

@@ -59,10 +59,14 @@ export interface PlayerSession {
   submission: Ref<Submission | null>;
   /** Мастер включил подписи, а анкета отправлялась анонимно */
   needsConsent: Ref<boolean>;
+  /** Анкета ждёт мастера: уйдёт, как только он объявит ключ */
+  isQueued: Ref<boolean>;
   /** Сохраняет черновик в браузере */
   persistDraft: () => void;
-  /** Шифрует и отправляет анкету мастеру */
+  /** Шифрует и отправляет анкету мастеру; без мастера — ставит в очередь */
   submit: () => void;
+  /** Отменяет отправку из очереди */
+  cancelQueued: () => void;
   /** Просит мастера удалить анкету */
   withdraw: () => void;
   /** Принимает новый ключ мастера */
@@ -103,6 +107,9 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
   const signature = ref(stored.signature);
   const submission = ref<Submission | null>(null);
   const needsConsent = ref(false);
+  // Очередь живёт только в памяти: мир игроку неизвестен, и анкета из
+  // браузерного хранилища могла бы уйти мастеру совсем другого мира.
+  const isQueued = ref(false);
 
   const fingerprint = computed(() =>
     announcement.value ? keyFingerprint(announcement.value.publicKey) : null,
@@ -163,6 +170,7 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
 
     saveSubmission(currentFingerprint, submission.value);
     needsConsent.value = false;
+    isQueued.value = false;
   }
 
   /**
@@ -176,6 +184,18 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
     submission.value = loadSubmission(keyFingerprint(next.publicKey));
     needsConsent.value =
       decideResend(submission.value, next.anonymous) === 'needs-consent';
+
+    if (!isQueued.value) {
+      return;
+    }
+
+    // Анкета из очереди уходит сама только анонимно: что мастер просит
+    // подпись, игрок узнаёт лишь сейчас, и подписывать за него нельзя.
+    if (next.anonymous) {
+      sendResponse(false);
+    } else {
+      needsConsent.value = true;
+    }
   }
 
   /**
@@ -230,10 +250,23 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
     }
   }
 
-  /** Шифрует и отправляет анкету мастеру. */
+  /** Шифрует и отправляет анкету мастеру; без мастера — ставит в очередь. */
   function submit(): void {
     persistDraft();
-    sendResponse(announcement.value ? !announcement.value.anonymous : false);
+
+    if (!announcement.value) {
+      isQueued.value = true;
+
+      return;
+    }
+
+    sendResponse(!announcement.value.anonymous);
+  }
+
+  /** Отменяет отправку из очереди. */
+  function cancelQueued(): void {
+    isQueued.value = false;
+    needsConsent.value = false;
   }
 
   /** Просит мастера удалить анкету. */
@@ -278,8 +311,10 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
     signature,
     submission,
     needsConsent,
+    isQueued,
     persistDraft,
     submit,
+    cancelQueued,
     withdraw,
     acceptPendingAnnouncement,
   };

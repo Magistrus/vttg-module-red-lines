@@ -1,16 +1,18 @@
 /*
  * Общие стили окон модуля. Классы Tailwind хоста модулю недоступны, поэтому
  * всё своё; цвета — переменные темы хоста с запасным значением.
+ *
+ * Ширину окна задаёт хост (по умолчанию 28rem, человек может растянуть), а
+ * прокрутку по вертикали даёт тело окна. Поэтому содержимое тянется по
+ * ширине окна, строки переносятся, а своей прокрутки у него нет.
  */
 
 .rl-root {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  width: min(640px, 90vw);
-  max-height: 75vh;
-  overflow-y: auto;
-  padding-right: 4px;
+  width: 100%;
+  min-width: 0;
   font-size: 14px;
   color: var(--ui-text, #e5e7eb);
 }
@@ -58,6 +60,7 @@
 
 .rl-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -66,7 +69,8 @@
 }
 
 .rl-row__label {
-  flex: 1;
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .rl-choice {
@@ -76,7 +80,7 @@
 }
 
 .rl-choice__option {
-  padding: 4px 10px;
+  padding: 4px 8px;
   font: inherit;
   font-size: 13px;
   color: var(--ui-text-muted, #a1a1aa);
@@ -214,7 +218,7 @@
 .rl-counts {
   display: flex;
   flex-shrink: 0;
-  gap: 10px;
+  gap: 8px;
   font-size: 12px;
 }
 

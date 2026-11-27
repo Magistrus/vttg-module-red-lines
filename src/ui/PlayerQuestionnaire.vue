@@ -36,6 +36,7 @@
     signature,
     submission,
     needsConsent,
+    isQueued,
   } = props.session;
 
   /** Темы: от мастера, а пока его нет — темы по умолчанию */
@@ -59,9 +60,13 @@
   );
 
   /** Подпись кнопки отправки */
-  const submitLabel = computed(() =>
-    isSubmitted.value ? 'Обновить анкету' : 'Отправить мастеру',
-  );
+  const submitLabel = computed(() => {
+    if (!announcement.value) {
+      return 'Отправить, когда мастер зайдёт';
+    }
+
+    return isSubmitted.value ? 'Обновить анкету' : 'Отправить мастеру';
+  });
 
   /** Сколько тем отмечено */
   const answeredCount = computed(() => Object.keys(draft.value.answers).length);
@@ -113,6 +118,11 @@
     props.session.submit();
   }
 
+  /** Отменяет отправку из очереди. */
+  function handleCancelQueued(): void {
+    props.session.cancelQueued();
+  }
+
   /** Отзывает анкету. */
   function handleWithdraw(): void {
     props.session.withdraw();
@@ -159,8 +169,9 @@
       v-if="!announcement"
       class="rl-notice"
     >
-      Мастера пока нет в сети. Заполните анкету: она сохранится у вас, а
-      отправить её можно, когда мастер зайдёт в мир.
+      Мастера пока нет в сети. Заполните анкету и нажмите «Отправить»: она
+      уйдёт сама, как только мастер зайдёт в мир, пока это окно мира открыто.
+      Черновик сохраняется у вас.
     </div>
 
     <div
@@ -181,7 +192,41 @@
     </div>
 
     <div
-      v-if="needsConsent"
+      v-if="isQueued && !needsConsent"
+      class="rl-notice"
+    >
+      Анкета ждёт мастера и уйдёт, как только он зайдёт в мир.
+      <div class="rl-actions">
+        <button
+          class="rl-button"
+          type="button"
+          @click.left.exact.prevent="handleCancelQueued"
+        >
+          Не отправлять
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-if="needsConsent && isQueued"
+      class="rl-notice rl-notice--warning"
+    >
+      Мастер зашёл и просит подписывать анкеты, поэтому ваша анкета пока не
+      отправлена. Проверьте подпись и нажмите «Отправить мастеру» или
+      откажитесь от отправки.
+      <div class="rl-actions">
+        <button
+          class="rl-button"
+          type="button"
+          @click.left.exact.prevent="handleCancelQueued"
+        >
+          Не отправлять
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-else-if="needsConsent"
       class="rl-notice rl-notice--warning"
     >
       Мастер включил подписи. Ваша анкета была анонимной, поэтому повторно её
@@ -282,7 +327,7 @@
       <button
         class="rl-button rl-button--primary"
         type="button"
-        :disabled="!announcement"
+        :disabled="isQueued && !announcement"
         @click.left.exact.prevent="handleSubmit"
       >
         {{ submitLabel }}
