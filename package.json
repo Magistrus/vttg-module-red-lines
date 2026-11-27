@@ -1,0 +1,29 @@
+{
+  "name": "vttg-module-red-lines",
+  "version": "0.1.0",
+  "description": "Красные линии: анонимная или подписанная анкета границ для игроков Virtual TTG, ответы видит только мастер",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "type-check": "vue-tsc --noEmit -p tsconfig.json",
+    "install:world": "node scripts/installToWorld.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "25.3.5",
+    "@vitejs/plugin-vue": "6.0.4",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vitest": "4.1.10",
+    "vue": "3.5.29",
+    "vue-tsc": "3.3.5"
+  },
+  "dependencies": {
+    "@noble/ciphers": "1.3.0",
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "zod": "^3.25.76"
+  }
+}

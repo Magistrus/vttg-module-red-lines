@@ -1,0 +1,24 @@
+{
+  "id": "red-lines",
+  "name": "Красные линии",
+  "version": "0.1.0",
+  "description": "Анкета границ для игроков: на каждую тему «Да», «Возможно» или «Нет», плюс свои линии и вуали. Ответы шифруются ключом мастера — другие игроки их не видят. Мастер выбирает, анонимна ли анкета, и правит список тем.",
+  "icon": "tabler:hexagon-minus",
+  "author": "Magistrus",
+  "manifest": "https://raw.githubusercontent.com/Magistrus/vttg-module-red-lines/main/module.json",
+  "download": "https://github.com/Magistrus/vttg-module-red-lines/releases/latest/download/red-lines.zip",
+  "language": "ru",
+  "compatibility": {
+    "minimum": "0.9.555"
+  },
+  "permissions": [
+    "modals",
+    "notifications",
+    "settings",
+    "socket"
+  ],
+  "client": {
+    "entry": "client.js",
+    "styles": ["styles.css"]
+  }
+}

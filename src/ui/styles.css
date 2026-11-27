@@ -1,0 +1,237 @@
+/*
+ * Общие стили окон модуля. Классы Tailwind хоста модулю недоступны, поэтому
+ * всё своё; цвета — переменные темы хоста с запасным значением.
+ */
+
+.rl-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(640px, 90vw);
+  max-height: 75vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  font-size: 14px;
+  color: var(--ui-text, #e5e7eb);
+}
+
+.rl-muted {
+  color: var(--ui-text-muted, #a1a1aa);
+}
+
+.rl-small {
+  font-size: 12px;
+}
+
+.rl-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border, #3f3f46);
+  border-radius: 8px;
+  background-color: var(--ui-bg-elevated, rgb(255 255 255 / 4%));
+}
+
+.rl-notice--warning {
+  border-color: var(--ui-warning, #f59e0b);
+}
+
+.rl-notice--error {
+  border-color: var(--ui-error, #ef4444);
+}
+
+.rl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rl-section__title {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ui-text-muted, #a1a1aa);
+}
+
+.rl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ui-border, #27272a);
+}
+
+.rl-row__label {
+  flex: 1;
+}
+
+.rl-choice {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.rl-choice__option {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ui-text-muted, #a1a1aa);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--ui-border-accented, #52525b);
+  border-radius: 6px;
+}
+
+.rl-choice__option:hover {
+  color: var(--ui-text, #e5e7eb);
+}
+
+.rl-choice__option--yes.rl-choice__option--active {
+  color: #fff;
+  background-color: var(--ui-success, #16a34a);
+  border-color: var(--ui-success, #16a34a);
+}
+
+.rl-choice__option--maybe.rl-choice__option--active {
+  color: #111;
+  background-color: var(--ui-warning, #f59e0b);
+  border-color: var(--ui-warning, #f59e0b);
+}
+
+.rl-choice__option--no.rl-choice__option--active {
+  color: #fff;
+  background-color: var(--ui-error, #dc2626);
+  border-color: var(--ui-error, #dc2626);
+}
+
+.rl-textarea,
+.rl-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background-color: var(--ui-bg, #18181b);
+  border: 1px solid var(--ui-border-accented, #52525b);
+  border-radius: 6px;
+}
+
+.rl-textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.rl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rl-button {
+  padding: 7px 14px;
+  font: inherit;
+  color: var(--ui-text, #e5e7eb);
+  cursor: pointer;
+  background-color: var(--ui-bg-elevated, #27272a);
+  border: 1px solid var(--ui-border-accented, #52525b);
+  border-radius: 6px;
+}
+
+.rl-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.rl-button--primary {
+  color: #fff;
+  background-color: var(--ui-primary, #3b82f6);
+  border-color: var(--ui-primary, #3b82f6);
+}
+
+.rl-button--danger {
+  border-color: var(--ui-error, #dc2626);
+}
+
+.rl-fingerprint {
+  font-family: ui-monospace, monospace;
+  font-weight: 600;
+}
+
+.rl-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--ui-border, #3f3f46);
+}
+
+.rl-tab {
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--ui-text-muted, #a1a1aa);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+}
+
+.rl-tab--active {
+  color: var(--ui-text, #e5e7eb);
+  border-bottom-color: var(--ui-primary, #3b82f6);
+}
+
+.rl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rl-chip {
+  padding: 2px 8px;
+  font-size: 12px;
+  border: 1px solid var(--ui-border-accented, #52525b);
+  border-radius: 999px;
+}
+
+.rl-chip--line {
+  color: #fff;
+  background-color: var(--ui-error, #dc2626);
+  border-color: var(--ui-error, #dc2626);
+}
+
+.rl-chip--veil {
+  color: #111;
+  background-color: var(--ui-warning, #f59e0b);
+  border-color: var(--ui-warning, #f59e0b);
+}
+
+.rl-chip--allowed {
+  border-color: var(--ui-success, #16a34a);
+}
+
+.rl-counts {
+  display: flex;
+  flex-shrink: 0;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.rl-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.rl-quote {
+  margin: 0;
+  padding: 6px 10px;
+  white-space: pre-wrap;
+  border-left: 3px solid var(--ui-border-accented, #52525b);
+}
+
+.rl-signatures {
+  display: block;
+}
