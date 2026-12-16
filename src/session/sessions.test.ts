@@ -10,14 +10,17 @@ import { createPlayerSession } from './playerSession';
 type SocketHandler = (payload: unknown) => void;
 
 /**
- * Мир для тестов: сервер пересылает событие всем, кроме отправителя, и не
- * сообщает, кто отправил, — как настоящий сервер VTTG.
+ * Мир для тестов: сервер пересылает событие адресатам (по умолчанию всем,
+ * кроме отправителя) и не сообщает, кто отправил, — как настоящий сервер VTTG.
  */
 class FakeWorld {
   /** Подписки клиентов: клиент → событие → обработчики */
   private readonly subscriptions = new Map<string, Map<string, SocketHandler[]>>();
 
-  /** Настройки модуля, общие для мира (видны только мастеру) */
+  /** Кто из клиентов мастер: события `to: 'gm'` получают только они */
+  private readonly masters = new Map<string, boolean>();
+
+  /** Хранилище модуля, общее для мира (видно только мастеру) */
   readonly settings = new Map<string, unknown>();
 
   /** Всё, что прошло через сервер: так видит трафик любой участник */
@@ -43,41 +46,45 @@ class FakeWorld {
      */
     const denied = (): Promise<never> => Promise.reject(new Error('Недостаточно прав'));
 
+    const isMaster = options.isGM;
+
+    this.masters.set(clientId, isMaster);
+
     return {
-      hooks: { on: () => 0, off: () => undefined },
+      moduleId: MODULE_ID,
       scene: {
         isGM: () => options.isGM,
         getLoggedUserId: () => clientId,
         getAllActors: () => [{ id: 'a', name: `Герой ${clientId}`, ownerIds: [clientId] }],
       },
       socket: {
-        emit: (moduleId, eventName, payload) => {
+        emit: (eventName, payload, emitOptions) => {
           this.traffic.push(payload);
 
           for (const [otherId, otherHandlers] of this.subscriptions) {
-            if (otherId === clientId) {
+            if (otherId === clientId || !this.isAddressee(otherId, emitOptions?.to)) {
               continue;
             }
 
-            for (const handler of otherHandlers.get(`${moduleId}/${eventName}`) ?? []) {
+            for (const handler of otherHandlers.get(eventName) ?? []) {
               handler(payload);
             }
           }
         },
-        on: (moduleId, eventName, handler) => {
-          const key = `${moduleId}/${eventName}`;
+        on: (eventName, handler) => {
+          handlers.set(eventName, [...(handlers.get(eventName) ?? []), handler]);
 
-          handlers.set(key, [...(handlers.get(key) ?? []), handler]);
+          return () => undefined;
         },
         offAll: () => handlers.clear(),
       },
-      settings: options.isGM
+      storage: isMaster
         ? {
-            get: async (_moduleId, key) => this.settings.get(key),
-            set: async (_moduleId, key, value) => {
+            get: async (key) => this.settings.get(key),
+            set: async (key, value) => {
               this.settings.set(key, structuredClone(value));
             },
-            delete: async (_moduleId, key) => {
+            delete: async (key) => {
               this.settings.delete(key);
             },
           }
@@ -91,6 +98,21 @@ class FakeWorld {
       },
       extensions: { register: () => undefined, unregister: () => undefined },
     };
+  }
+
+  /**
+   * Получает ли клиент событие с таким адресатом.
+   *
+   * @param clientId - получатель
+   * @param target - адресат события
+   * @returns доставлять ли
+   */
+  private isAddressee(clientId: string, target: 'gm' | readonly string[] | undefined): boolean {
+    if (target === undefined) {
+      return true;
+    }
+
+    return target === 'gm' ? this.masters.get(clientId) === true : target.includes(clientId);
   }
 
   /**
@@ -126,7 +148,7 @@ describe('анкета от игрока до мастера', () => {
     vi.stubGlobal('localStorage', new MemoryStorage());
   });
 
-  it('мастер получает анонимную анкету, другой игрок видит только шифротекст', async () => {
+  it('мастер получает анонимную анкету, другой игрок её не получает, сервер видит только шифротекст', async () => {
     const world = new FakeWorld();
     const master = createMasterSession(world.connect('gm', { isGM: true }));
 
@@ -142,7 +164,6 @@ describe('анкета от игрока до мастера', () => {
     const peeked: unknown[] = [];
 
     world.connect('boris-console', { isGM: false }).socket.on(
-      MODULE_ID,
       SOCKET_EVENTS.sealed,
       (payload) => peeked.push(payload),
     );
@@ -156,8 +177,10 @@ describe('анкета от игрока до мастера', () => {
     expect(stored?.answers).toEqual({ insects: 'no' });
     expect(stored?.ownLines).toBe('Клоуны');
     expect(stored?.signature).toBeNull();
-    expect(peeked).toHaveLength(1);
-    expect(JSON.stringify(peeked)).not.toContain('Клоуны');
+    // Анкета адресована только мастерам, а сервер видит лишь шифротекст.
+    expect(peeked).toHaveLength(0);
+    expect(world.traffic.length).toBeGreaterThan(0);
+    expect(JSON.stringify(world.traffic)).not.toContain('Клоуны');
     expect(boris.submission.value).toBeNull();
   });
 
@@ -239,7 +262,7 @@ describe('анкета от игрока до мастера', () => {
 
     await settle();
 
-    world.connect('mallory', { isGM: false }).socket.emit(MODULE_ID, SOCKET_EVENTS.announce, {
+    world.connect('mallory', { isGM: false }).socket.emit(SOCKET_EVENTS.announce, {
       protocol: 1,
       publicKey: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
       anonymous: false,
