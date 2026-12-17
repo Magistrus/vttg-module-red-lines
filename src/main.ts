@@ -50,7 +50,7 @@ VTTModules.register(MODULE_ID, (api: VttgModuleApi) => {
       api.modals.close(openedModalId);
     }
 
-    openedModalId = api.modals.open({ moduleId: MODULE_ID, ...modal });
+    openedModalId = api.modals.open(modal);
   }
 
   // Обёртка нужна, чтобы прокинуть обработчик клика: слот отдаёт компоненту
@@ -64,17 +64,11 @@ VTTModules.register(MODULE_ID, (api: VttgModuleApi) => {
     },
   });
 
+  // Кнопку, подписки сокета и окна хост снимет сам, когда модуль выгрузится.
   api.extensions.register({
-    moduleId: MODULE_ID,
     slotName: 'toolbar:buttons',
     component: markRaw(toolbarEntry),
     order: TOOLBAR_ORDER,
     label: PLAYER_MODAL_TITLE,
-  });
-
-  const closedHookId = api.hooks.on('world:closed', () => {
-    api.socket.offAll(MODULE_ID);
-    api.modals.closeAll(MODULE_ID);
-    api.hooks.off(closedHookId);
   });
 });

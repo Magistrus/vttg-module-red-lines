@@ -1,8 +1,8 @@
 /**
  * Сторона игрока: анкета, шифрование и отправка мастеру.
  *
- * Анкета уходит всем клиентам мира (иначе сокет модуля не умеет), но
- * зашифрованной ключом мастера. Ключ приходит объявлением мастера; если в мире
+ * Анкета уходит только мастерам мира (`to: 'gm'`) и к тому же зашифрована
+ * ключом мастера: сервер и другой мастер с подменённым ключом её не прочтут. Ключ приходит объявлением мастера; если в мире
  * появляется второй ключ, игрок подтверждает его сам, сверив отпечаток.
  *
  * @module session/playerSession
@@ -21,7 +21,7 @@ import type { VttgModuleApi } from '../types/vttg';
 import { computed, ref } from 'vue';
 import { z } from 'zod';
 
-import { MODULE_ID, SOCKET_EVENTS } from '../model/constants';
+import { SOCKET_EVENTS } from '../model/constants';
 import {
   generateRespondentId,
   keyFingerprint,
@@ -36,6 +36,9 @@ import {
 } from '../model/playerStorage';
 import { announcementSchema, PROTOCOL_VERSION } from '../model/schemas';
 import { decideResend } from './resendPolicy';
+
+/** Адресат событий игрока: только мастера мира */
+const GM_ONLY = { to: 'gm' } as const;
 
 /** Просьба мастера прислать анкеты */
 const collectRequestSchema = z.object({
@@ -128,9 +131,9 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
    */
   function sendSealed(message: SealedMessage, publicKey: string): void {
     api.socket.emit(
-      MODULE_ID,
       SOCKET_EVENTS.sealed,
       sealForMaster(JSON.stringify(message), publicKey),
+      GM_ONLY,
     );
   }
 
@@ -299,9 +302,9 @@ export function createPlayerSession(api: VttgModuleApi): PlayerSession {
     signature.value = defaultSignature(api);
   }
 
-  api.socket.on(MODULE_ID, SOCKET_EVENTS.announce, handleAnnouncement);
-  api.socket.on(MODULE_ID, SOCKET_EVENTS.collect, handleCollect);
-  api.socket.emit(MODULE_ID, SOCKET_EVENTS.hello, { protocol: PROTOCOL_VERSION });
+  api.socket.on(SOCKET_EVENTS.announce, handleAnnouncement);
+  api.socket.on(SOCKET_EVENTS.collect, handleCollect);
+  api.socket.emit(SOCKET_EVENTS.hello, { protocol: PROTOCOL_VERSION }, GM_ONLY);
 
   return {
     announcement,

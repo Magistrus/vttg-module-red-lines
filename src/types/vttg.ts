@@ -20,15 +20,21 @@ export interface VttgActor {
   ownerIds?: readonly string[];
 }
 
-/** Часть `ClientModuleAPI`, которой пользуется модуль */
+/** Кому доставить событие сокета: мастерам или участникам по id */
+export interface VttgSocketEmitOptions {
+  /** `gm` — только мастерам; массив — участникам по id; без поля — всем, кроме себя */
+  to?: 'gm' | readonly string[];
+}
+
+/**
+ * Часть API модуля версии 2 (`apiVersion: 2` в module.json), которой
+ * пользуется модуль. id модуля в вызовы подставляет хост, а всё, что модуль
+ * поставил (подписки сокета, окна, кнопку в тулбаре), хост снимает сам при
+ * выгрузке модуля.
+ */
 export interface VttgModuleApi {
-  /** Хуки жизненного цикла */
-  hooks: {
-    /** Подписка на событие; возвращает id подписки */
-    on: (event: 'ready' | 'world:closed', handler: () => void) => number;
-    /** Снять подписку */
-    off: (hookId: number) => void;
-  };
+  /** ID модуля, которому выдан API */
+  readonly moduleId: string;
 
   /** Сцена и мир: чтение */
   scene: {
@@ -42,41 +48,36 @@ export interface VttgModuleApi {
 
   /** Обмен событиями между клиентами мира; 🔒 `socket` */
   socket: {
-    /** Отправить событие всем остальным клиентам */
-    emit: (moduleId: string, eventName: string, payload?: unknown) => void;
-    /** Подписаться на событие от других клиентов */
-    on: (
-      moduleId: string,
-      eventName: string,
-      handler: (payload: unknown) => void,
-    ) => void;
+    /** Отправить событие: по умолчанию всем, кроме себя */
+    emit: (eventName: string, payload?: unknown, options?: VttgSocketEmitOptions) => void;
+    /** Подписаться на событие от других клиентов; возвращает отписку */
+    on: (eventName: string, handler: (payload: unknown) => void) => () => void;
     /** Отписаться от всех событий модуля */
-    offAll: (moduleId: string) => void;
+    offAll: () => void;
   };
 
-  /** Настройки модуля в мире; читать и писать может только мастер; 🔒 `settings` */
-  settings: {
-    /** Читает значение настройки */
-    get: (moduleId: string, key: string) => Promise<unknown>;
-    /** Сохраняет значение настройки */
-    set: (moduleId: string, key: string, value: unknown) => Promise<void>;
-    /** Удаляет значение настройки */
-    delete: (moduleId: string, key: string) => Promise<void>;
+  /** Хранилище мастера «ключ → JSON» в мире; читать и писать может только мастер; 🔒 `settings` */
+  storage: {
+    /** Читает значение */
+    get: (key: string) => Promise<unknown>;
+    /** Сохраняет значение */
+    set: (key: string, value: unknown) => Promise<void>;
+    /** Удаляет значение */
+    delete: (key: string) => Promise<void>;
   };
 
   /** Модальные окна модуля; 🔒 `modals` */
   modals: {
     /** Открывает окно; возвращает его ID */
     open: (options: {
-      moduleId: string;
       component: Component;
       title?: string;
       props?: Record<string, unknown>;
     }) => string;
-    /** Закрывает окно по ID */
+    /** Закрывает своё окно по ID */
     close: (modalId: string) => void;
     /** Закрывает все окна модуля */
-    closeAll: (moduleId: string) => void;
+    closeAll: () => void;
   };
 
   /** Тост-уведомления; 🔒 `notifications` */
@@ -95,14 +96,13 @@ export interface VttgModuleApi {
   extensions: {
     /** Регистрирует компонент в слоте */
     register: (registration: {
-      moduleId: string;
       slotName: string;
       component: Component;
       order?: number;
       label?: string;
     }) => void;
     /** Снимает регистрацию компонента */
-    unregister: (moduleId: string, slotName: string) => void;
+    unregister: (slotName: string) => void;
   };
 }
 

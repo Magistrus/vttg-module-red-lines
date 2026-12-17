@@ -1,8 +1,8 @@
 /**
  * Сторона мастера: ключ, настройки анкеты и приём ответов игроков.
  *
- * Только клиент мастера знает закрытый ключ (он лежит в настройках модуля,
- * а их сервер отдаёт лишь мастеру), поэтому только здесь анкеты
+ * Только клиент мастера знает закрытый ключ (он лежит в хранилище модуля
+ * `api.storage`, а его сервер отдаёт лишь мастеру), поэтому только здесь анкеты
  * расшифровываются и сохраняются.
  *
  * @module session/masterSession
@@ -21,7 +21,7 @@ import type { VttgModuleApi } from '../types/vttg';
 
 import { ref } from 'vue';
 
-import { MODULE_ID, SETTINGS_KEYS, SOCKET_EVENTS } from '../model/constants';
+import { SETTINGS_KEYS, SOCKET_EVENTS } from '../model/constants';
 import {
   generateMasterKeyPair,
   keyFingerprint,
@@ -75,7 +75,7 @@ async function readSetting<Value>(
   key: string,
   schema: z.ZodType<Value, z.ZodTypeDef, unknown>,
 ): Promise<Value | null> {
-  const raw = await api.settings.get(MODULE_ID, key);
+  const raw = await api.storage.get(key);
 
   if (raw === undefined || raw === null) {
     return null;
@@ -115,7 +115,7 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
       topics: resolveTopics(config.value),
     };
 
-    api.socket.emit(MODULE_ID, SOCKET_EVENTS.announce, announcement);
+    api.socket.emit(SOCKET_EVENTS.announce, announcement);
   }
 
   /** Просит игроков прислать отправленные анкеты заново. */
@@ -124,14 +124,14 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
       return;
     }
 
-    api.socket.emit(MODULE_ID, SOCKET_EVENTS.collect, {
+    api.socket.emit(SOCKET_EVENTS.collect, {
       protocol: PROTOCOL_VERSION,
       publicKey: keyPair.publicKey,
     });
   }
 
   /**
-   * Сохраняет анкеты в настройки мира.
+   * Сохраняет анкеты в хранилище модуля в мире.
    *
    * @param nextResponses - новые анкеты
    */
@@ -139,7 +139,7 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
     responses.value = nextResponses;
 
     try {
-      await api.settings.set(MODULE_ID, SETTINGS_KEYS.responses, nextResponses);
+      await api.storage.set(SETTINGS_KEYS.responses, nextResponses);
     } catch (error) {
       errorMessage.value = `Не удалось сохранить ответы: ${String(error)}`;
     }
@@ -239,7 +239,7 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
       keyPair = storedKeyPair ?? generateMasterKeyPair();
 
       if (!storedKeyPair) {
-        await api.settings.set(MODULE_ID, SETTINGS_KEYS.keyPair, keyPair);
+        await api.storage.set(SETTINGS_KEYS.keyPair, keyPair);
       }
 
       fingerprint.value = keyFingerprint(keyPair.publicKey);
@@ -271,7 +271,7 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
     config.value = nextConfig;
 
     try {
-      await api.settings.set(MODULE_ID, SETTINGS_KEYS.config, nextConfig);
+      await api.storage.set(SETTINGS_KEYS.config, nextConfig);
     } catch (error) {
       errorMessage.value = `Не удалось сохранить настройки: ${String(error)}`;
     }
@@ -290,7 +290,7 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
     foreignKeyFingerprint.value = null;
 
     try {
-      await api.settings.set(MODULE_ID, SETTINGS_KEYS.keyPair, keyPair);
+      await api.storage.set(SETTINGS_KEYS.keyPair, keyPair);
     } catch (error) {
       errorMessage.value = `Не удалось сохранить новый ключ: ${String(error)}`;
     }
@@ -299,10 +299,10 @@ export function createMasterSession(api: VttgModuleApi): MasterSession {
     announce();
   }
 
-  api.socket.on(MODULE_ID, SOCKET_EVENTS.hello, announce);
-  api.socket.on(MODULE_ID, SOCKET_EVENTS.announce, handleForeignAnnouncement);
+  api.socket.on(SOCKET_EVENTS.hello, announce);
+  api.socket.on(SOCKET_EVENTS.announce, handleForeignAnnouncement);
 
-  api.socket.on(MODULE_ID, SOCKET_EVENTS.sealed, (payload) => {
+  api.socket.on(SOCKET_EVENTS.sealed, (payload) => {
     void handleSealed(payload);
   });
 
